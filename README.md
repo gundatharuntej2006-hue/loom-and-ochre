@@ -8,6 +8,12 @@ Original paintings by Preeti Singh. A small Node.js (Express) site with a MySQL/
 
 The old full site (repo `loom-and-ochre`, at `D:\loom-and-ochre`) is kept unchanged as a backup of every extra feature.
 
+**Gallery features:** paintings hang in frames at their relative real sizes; visitors can open any painting full screen and zoom into the brushwork, see it on a wall in three rooms drawn to scale (from the width and height in Admin), or walk through a 3D gallery at `/gallery` (three.js, loaded only when a visitor enters it; phones get a lighter walkthrough first). Frames are for display only: the site says paintings are sold unframed.
+
+**Tips for the best look:**
+- Photos cropped tight to the painting's edge look best inside the display frames. Use *Crop* in Admin on photos that show the table or carpet around the paper.
+- To show a real photograph of yourself or the studio on Home and About, save it as `public/brand/artist.jpg` (portrait, about 800 × 1000) and restart. Until then, those spots show your paintings.
+
 ## Put it on Hostinger
 
 1. **Database.** In hPanel go to *Databases → MySQL Databases* and create a database and user. Note the database name, user and password.

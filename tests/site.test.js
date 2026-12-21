@@ -303,3 +303,26 @@ test('admin can rotate, crop, replace and describe a photo', async () => {
 
   await post(`/admin/paintings/${id}/delete`, {}, { headers: { cookie } });
 });
+
+test('virtual gallery page hangs every public painting and three.js is served gzipped', async () => {
+  const html = await (await get('/gallery')).text();
+  const shop = await (await get('/shop')).text();
+  assert.equal((html.match(/data-walk-item/g) || []).length, (shop.match(/<article class="card/g) || []).length);
+  assert.match(html, /data-enter-3d/);
+  const three = await get('/vendor/three/three.module.js', { headers: { 'accept-encoding': 'gzip' } });
+  assert.equal(three.status, 200);
+  assert.match(three.headers.get('content-type'), /javascript/);
+  assert.equal((await get('/vendor/three/three.core.js')).status, 200);
+  assert.equal((await get('/vendor/three/package.json')).status, 404, 'only the two build files are served');
+});
+
+test('home shows the collections and the painting page suggests related paintings', async () => {
+  const home = await (await get('/')).text();
+  for (const s of ['Madhubani', 'Gond', 'Pichwai', 'Contemporary']) assert.match(home, new RegExp(`/shop\\?style=${s}`));
+  assert.match(home, /Explore the Collection/);
+  assert.match(home, /Meet the Artist/);
+  const page = await (await get('/painting/the-big-fish-gond')).text();
+  assert.match(page, /More original paintings/);
+  assert.match(page, /data-art-win="12"/, 'real size is available for the wall view');
+  assert.doesNotMatch(page, /\sstyle="/, 'no inline styles (blocked by the Content Security Policy)');
+});

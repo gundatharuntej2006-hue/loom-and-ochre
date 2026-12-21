@@ -1,43 +1,174 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { bodyClass: 'page-home', ogImage: hero && hero.photo ? `/uploads/${hero.photo.file}` : null }) %>
 
-<section class="hero wrap">
-  <div class="hero-text">
-    <p class="eyebrow">Original paintings · one of each</p>
-    <h1>Madhubani, Gond and Pichwai, painted by hand in New Jersey.</h1>
-    <p class="lead">I am <%= site.artist %>. Every painting here is an original that exists only once. When it sells, it's gone.</p>
-    <p class="hero-actions">
-      <a class="btn" href="/shop">See the paintings</a>
-      <a class="link" href="/buying">How buying works</a>
-    </p>
+<section class="hero" data-hero data-tone="ivory">
+  <div class="hero-wall" aria-hidden="true">
+    <span class="hero-light hero-light--a" data-depth="10"></span>
+    <span class="hero-light hero-light--b" data-depth="18"></span>
+    <span class="hero-motif hero-motif--lotus" data-depth="26"><%- icon('lotus') %></span>
+    <span class="hero-motif hero-motif--fish" data-depth="34"><%- icon('fish') %></span>
+    <span class="hero-motif hero-motif--feather" data-depth="22"><%- icon('feather') %></span>
+    <span class="hero-motif hero-motif--sun" data-depth="14"><%- icon('sun') %></span>
   </div>
-  <% if (hero && hero.photo) { %>
-    <a class="hero-img" href="/painting/<%= hero.slug %>">
-      <img src="/uploads/<%= hero.photo.file %>" alt="<%= hero.photo.alt %>" width="<%= hero.photo.width %>" height="<%= hero.photo.height %>">
-      <span class="hero-caption"><%= hero.title %> · <%= money(hero.price_usd) %></span>
-    </a>
-  <% } %>
+  <div class="hero-floor" aria-hidden="true"></div>
+
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow stagger" data-i="0">Original paintings · one of each</p>
+      <h1 class="hero-title">
+        <span class="line"><span>Madhubani, Gond</span></span>
+        <span class="line"><span>and Pichwai,</span></span>
+        <span class="line"><em>painted by hand</em></span>
+        <span class="line"><em>in New Jersey.</em></span>
+      </h1>
+      <p class="lead stagger" data-i="4">I am <%= site.artist %>. Every painting here is an original that exists only once. When it sells, it's gone.</p>
+      <p class="hero-actions stagger" data-i="5">
+        <a class="btn" href="/shop">Explore the Collection <%- icon('arrow') %></a>
+        <a class="btn btn--ghost" href="/about">Meet the Artist</a>
+      </p>
+    </div>
+
+    <% if (slides.length) { %>
+    <div class="hero-stage" data-depth="-8">
+      <div class="hero-slides" data-slides aria-roledescription="carousel" aria-label="Featured paintings">
+        <% slides.forEach((p, i) => { %>
+          <figure class="hero-slide<%= i === 0 ? ' is-active' : '' %>" data-slide aria-roledescription="slide" aria-label="<%= i + 1 %> of <%= slides.length %>" <%- i ? 'aria-hidden="true"' : '' %> <%- include('partials/art-data', { p, ph: p.photo }) %>>
+            <a class="hero-art" href="/painting/<%= p.slug %>" <%- i ? 'tabindex="-1"' : '' %>>
+              <%- include('partials/frame', { p, ph: p.photo, priority: i === 0, loading: 'lazy', sizes: '(max-width: 820px) 88vw, 46vw', extra: 'frame--hero' }) %>
+            </a>
+            <figcaption class="wall-label">
+              <span class="wall-label-title"><%= p.title %></span>
+              <span class="wall-label-meta"><%= site.artist %> · <%= p.style %></span>
+              <span class="wall-label-meta"><%= size(p) %> · <%= money(p.price_usd) %></span>
+            </figcaption>
+          </figure>
+        <% }) %>
+      </div>
+      <% if (slides.length > 1) { %>
+      <div class="hero-controls" data-slide-controls>
+        <button type="button" class="round-btn" data-slide-prev aria-label="Previous painting"><%- icon('arrow', 'flip') %></button>
+        <span class="hero-count" aria-hidden="true"><span data-slide-num>1</span> / <%= slides.length %></span>
+        <span class="hero-progress" aria-hidden="true"><span data-slide-bar></span></span>
+        <button type="button" class="round-btn" data-slide-pause aria-label="Pause the slideshow" aria-pressed="false"><span class="pause-glyph" aria-hidden="true"></span></button>
+        <button type="button" class="round-btn" data-slide-next aria-label="Next painting"><%- icon('arrow') %></button>
+      </div>
+      <% } %>
+    </div>
+    <% } %>
+  </div>
+  <a class="scroll-cue" href="#collections" aria-label="Scroll to the collections"><span></span></a>
+</section>
+
+<section class="statement" data-tone="ivory">
+  <div class="wrap statement-inner reveal">
+    <%- icon('rosette', 'statement-mark') %>
+    <p>Each painting is made once, by hand, in a tradition that has been passed down for generations. <em>When it sells, it's gone.</em></p>
+  </div>
+</section>
+
+<section class="traditions" id="collections" data-tone="paper">
+  <div class="wrap">
+    <div class="section-intro reveal">
+      <p class="eyebrow">The collections</p>
+      <h2 class="display">Four traditions, <em>one studio</em></h2>
+    </div>
+    <div class="tradition-grid">
+      <% collections.forEach((c, i) => { %>
+        <a class="tradition tradition--<%= c.tone %> tradition--<%= i + 1 %> reveal" href="/shop?style=<%= c.style %>">
+          <span class="tradition-text">
+            <span class="tradition-origin"><%= c.origin %></span>
+            <span class="tradition-name"><%= c.style %></span>
+            <span class="tradition-note"><%= c.note %></span>
+            <span class="tradition-count"><%= c.count %> <%= c.count === 1 ? 'painting' : 'paintings' %><% if (c.available < c.count) { %> · <%= c.available %> available<% } %> <%- icon('arrow') %></span>
+          </span>
+          <% if (c.cover) { %>
+            <span class="tradition-art">
+              <%- include('partials/frame', { p: c.cover, ph: c.cover.photo, tilt: true, sizes: '(max-width: 820px) 60vw, 300px' }) %>
+            </span>
+          <% } %>
+        </a>
+      <% }) %>
+    </div>
+  </div>
 </section>
 
 <% if (picks.length) { %>
-<section class="wrap section">
-  <div class="section-head">
-    <h2>From the studio</h2>
-    <a class="link" href="/shop">All paintings →</a>
-  </div>
-  <div class="grid">
-    <% for (const p of picks) { %><%- include('partials/card', { p }) %><% } %>
+<section class="salon" data-tone="sage">
+  <div class="wrap">
+    <div class="section-intro section-intro--split reveal">
+      <div>
+        <p class="eyebrow">On the walls now</p>
+        <h2 class="display">From the studio</h2>
+      </div>
+      <a class="text-btn" href="/shop">All paintings <%- icon('arrow') %></a>
+    </div>
+    <div class="hang">
+      <% for (const p of picks) { %><%- include('partials/card', { p }) %><% } %>
+    </div>
+    <p class="hang-note reveal">Shown at their relative sizes, framed for display. Paintings are sold unframed.</p>
   </div>
 </section>
 <% } %>
 
-<section class="band">
-  <div class="wrap steps">
-    <h2>How buying works</h2>
-    <ol>
-      <li><strong>Enquire.</strong> Press “Enquire” on a painting you love and send a short note.</li>
-      <li><strong>Pay securely.</strong> I confirm it's available and email you a secure payment link.</li>
-      <li><strong>It ships.</strong> Free, insured and tracked shipping within the US, within 3 working days.</li>
+<section class="artist" data-tone="peach">
+  <div class="wrap artist-grid">
+    <div class="artist-visual reveal">
+      <% if (site.artistPhoto) { %>
+        <img class="artist-photo" src="<%= site.artistPhoto %>" alt="<%= site.artist %> in the studio" loading="lazy" width="800" height="1000">
+      <% } else if (hero && hero.photo) { %>
+        <div class="detail-crop" data-parallax="0.06">
+          <img src="/uploads/<%= hero.photo.file %>" alt="" loading="lazy" width="<%= hero.photo.width %>" height="<%= hero.photo.height %>">
+        </div>
+        <p class="detail-caption">Detail from “<%= hero.title %>”, <%= hero.style %>, <%= hero.medium ? hero.medium.toLowerCase() : 'original painting' %>.</p>
+      <% } %>
+      <span class="artist-motif" aria-hidden="true"><%- icon('feather') %></span>
+    </div>
+    <div class="artist-text reveal">
+      <p class="eyebrow">Meet the artist</p>
+      <h2 class="display">One studio. <em>One pair of hands.</em></h2>
+      <p class="lead">I am <%= site.artist %>. I paint in the folk traditions of India (Madhubani, Gond and Pichwai) by hand, one piece at a time, in my studio in New Jersey.</p>
+      <p>Almost everything exists exactly once: an original, never a print. No prints sold as originals, no resale of anyone else's work, and no AI images. Every photograph on this site is of the actual painting.</p>
+      <p><a class="btn btn--ghost" href="/about">Meet the Artist</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="invite" data-tone="lavender">
+  <div class="wrap invite-grid">
+    <div class="invite-text reveal">
+      <p class="eyebrow">Virtual gallery</p>
+      <h2 class="display">Walk through <em>the exhibition</em></h2>
+      <p>Every painting hung on gallery walls at its real size. Move from piece to piece, read the labels, and enquire from the wall.</p>
+      <p><a class="btn" href="/gallery"><%- icon('cube') %> Enter the gallery</a></p>
+    </div>
+    <div class="invite-corridor reveal" aria-hidden="true">
+      <div class="corridor">
+        <div class="corridor-wall corridor-wall--left">
+          <% picks.slice(0, 3).forEach((p) => { if (p.photo) { %><img src="<%= small(p.photo.file) %>" alt="" loading="lazy" width="<%= p.photo.width %>" height="<%= p.photo.height %>"><% } }) %>
+        </div>
+        <div class="corridor-end">
+          <% if (hero && hero.photo) { %><img src="<%= small(hero.photo.file) %>" alt="" loading="lazy" width="<%= hero.photo.width %>" height="<%= hero.photo.height %>"><% } %>
+        </div>
+        <div class="corridor-wall corridor-wall--right">
+          <% picks.slice(3, 6).forEach((p) => { if (p.photo) { %><img src="<%= small(p.photo.file) %>" alt="" loading="lazy" width="<%= p.photo.width %>" height="<%= p.photo.height %>"><% } }) %>
+        </div>
+        <div class="corridor-floor"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="steps-band" data-tone="paper">
+  <div class="wrap">
+    <div class="section-intro reveal">
+      <p class="eyebrow">No cart, no account</p>
+      <h2 class="display">How buying works</h2>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><span class="step-num">i</span><strong>Enquire.</strong> Press “Enquire” on a painting you love and send a short note.</li>
+      <li class="reveal"><span class="step-num">ii</span><strong>Pay securely.</strong> I confirm it's available and email you a secure payment link.</li>
+      <li class="reveal"><span class="step-num">iii</span><strong>It ships.</strong> Free, insured and tracked shipping within the US, within 3 working days.</li>
     </ol>
+    <p class="steps-more reveal"><a class="text-btn" href="/buying">Shipping, returns and questions <%- icon('arrow') %></a></p>
   </div>
 </section>
 

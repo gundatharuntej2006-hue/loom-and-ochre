@@ -1,22 +1,41 @@
 </main>
 <footer class="site-footer">
-  <div class="wrap footer-row">
-    <div>
-      <p class="footer-brand"><%= site.name %></p>
-      <p>Original paintings, hand-painted by <%= site.artist %> in New Jersey.</p>
-      <p><a href="mailto:<%= site.email %>"><%= site.email %></a></p>
-      <% if (site.instagram) { %><p><a href="<%= site.instagram %>" rel="noopener">Instagram</a></p><% } %>
+  <div class="footer-border" aria-hidden="true"></div>
+  <div class="wrap footer-grid">
+    <div class="footer-intro">
+      <a class="footer-brand" href="/">
+        <img src="/brand/logo-mark.png" alt="" width="52" height="56" loading="lazy">
+        <span><%= site.name %></span>
+      </a>
+      <p class="footer-line">Original paintings, hand-painted by <%= site.artist %> in New Jersey.</p>
+      <p class="footer-contact">
+        <a href="mailto:<%= site.email %>"><%= site.email %></a>
+        <% if (site.instagram) { %><br><a href="<%= site.instagram %>" rel="noopener">Instagram</a><% } %>
+      </p>
     </div>
-    <nav aria-label="Footer">
-      <a href="/shop">Shop</a>
-      <a href="/about">About</a>
-      <a href="/buying">How buying works</a>
-      <a href="/contact">Contact</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
+    <nav class="footer-nav" aria-label="Footer">
+      <p class="footer-head">Visit</p>
+      <a href="/">Home</a>
+      <a href="/shop">Collections</a>
+      <a href="/gallery">Virtual gallery</a>
+      <a href="/about">About the Artist</a>
     </nav>
+    <nav class="footer-nav" aria-label="Buying and help">
+      <p class="footer-head">Buying</p>
+      <a href="/buying">How buying works</a>
+      <a href="/buying#shipping">Shipping</a>
+      <a href="/buying#returns">Returns</a>
+      <a href="/contact">Contact</a>
+    </nav>
+    <div class="footer-promise">
+      <%- icon('lotus', 'footer-lotus') %>
+      <p>Every painting exists once. No prints, no AI images: every photograph is of the actual painting.</p>
+    </div>
   </div>
-  <p class="wrap copyright">© <%= new Date().getFullYear() %> <%= site.artist %>. All paintings and images are the artist's own.</p>
+  <div class="wrap footer-base">
+    <p class="copyright">© <%= new Date().getFullYear() %> <%= site.artist %>. All paintings and images are the artist's own.</p>
+    <p class="footer-legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
+  </div>
 </footer>
 <script src="/js/site.js?v=<%= assetVersion %>" defer></script>
 </body>

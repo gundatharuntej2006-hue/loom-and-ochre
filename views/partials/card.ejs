@@ -1,15 +1,25 @@
-<article class="card<%= p.status === 'sold' ? ' is-sold' : '' %>">
-  <a href="/painting/<%= p.slug %>">
-    <div class="card-img">
-      <% if (p.photo) { %>
-        <img src="<%= small(p.photo.file) %>" alt="<%= p.photo.alt %>" width="<%= p.photo.width %>" height="<%= p.photo.height %>" loading="lazy">
-      <% } else { %>
-        <div class="no-photo">Photo coming soon</div>
-      <% } %>
-      <% if (p.status === 'sold') { %><span class="badge">Sold</span><% } %>
-    </div>
-    <h3><%= p.title %></h3>
-    <p class="card-meta"><%= p.style %> · <%= size(p) %></p>
-    <p class="card-price"><%= p.status === 'sold' ? 'Sold' : money(p.price_usd) %></p>
+<% const ph = p.photo; %>
+<article class="card<%= p.status === 'sold' ? ' is-sold' : '' %> <%= scaleClass(p) %> reveal" data-style="<%= p.style %>" <% if (ph) { %><%- include('art-data', { p, ph }) %><% } %>>
+  <a class="card-art" href="/painting/<%= p.slug %>" tabindex="-1" aria-hidden="true">
+    <% if (ph) { %>
+      <%- include('frame', { p, ph, tilt: true, sizes: '(max-width: 700px) 46vw, 340px' }) %>
+    <% } else { %>
+      <span class="no-photo">Photo coming soon</span>
+    <% } %>
+    <% if (p.status === 'sold') { %><span class="badge">Sold</span><% } %>
   </a>
+  <div class="card-label">
+    <h3 class="card-title"><a href="/painting/<%= p.slug %>"><%= p.title %></a></h3>
+    <p class="card-meta"><%= p.style %> · <%= size(p) %></p>
+    <p class="card-price">
+      <% if (p.status === 'sold') { %><span class="avail avail--sold">Sold</span><% } else { %><span class="price-tag"><%= money(p.price_usd) %></span><span class="avail">Available</span><% } %>
+    </p>
+    <div class="card-actions">
+      <% if (p.status !== 'sold') { %><a class="text-btn" href="/painting/<%= p.slug %>#enquire">Enquire <%- icon('arrow') %></a><% } %>
+      <% if (ph) { %>
+        <button class="icon-btn" type="button" data-zoom aria-label="Enlarge “<%= p.title %>”" title="Enlarge"><%- icon('expand') %></button>
+        <button class="icon-btn" type="button" data-wall aria-label="See “<%= p.title %>” on a wall" title="View on wall"><%- icon('wall') %></button>
+      <% } %>
+    </div>
+  </div>
 </article>

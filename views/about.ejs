@@ -1,23 +1,66 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { bodyClass: 'page-about' }) %>
+<% const covers = collections.filter((c) => c.cover); const lead = covers[0]; %>
 
-<section class="wrap prose">
-  <h1>One studio. One pair of hands.</h1>
-  <p class="lead">I am <%= site.artist %>. I paint in the folk traditions of India (Madhubani, Gond and Pichwai) by hand, one piece at a time, in my studio in New Jersey.</p>
+<section class="page-head page-head--about">
+  <div class="wrap about-hero">
+    <div class="about-hero-text">
+      <p class="eyebrow stagger" data-i="0">About the artist</p>
+      <h1 class="display stagger" data-i="1">One studio. <em>One pair of hands.</em></h1>
+      <p class="lead stagger" data-i="2">I am <%= site.artist %>. I paint in the folk traditions of India (Madhubani, Gond and Pichwai) by hand, one piece at a time, in my studio in New Jersey.</p>
+    </div>
+    <div class="about-hero-visual stagger" data-i="3">
+      <% if (site.artistPhoto) { %>
+        <img class="artist-photo" src="<%= site.artistPhoto %>" alt="<%= site.artist %> in the studio" width="800" height="1000">
+      <% } else if (lead) { %>
+        <a href="/painting/<%= lead.cover.slug %>" class="about-art">
+          <%- include('partials/frame', { p: lead.cover, ph: lead.cover.photo, tilt: true, priority: true, sizes: '(max-width: 820px) 80vw, 420px' }) %>
+        </a>
+        <p class="detail-caption">“<%= lead.cover.title %>”, <%= lead.cover.style %>, <%= size(lead.cover) %>.</p>
+      <% } %>
+      <span class="about-motif" aria-hidden="true"><%- icon('sun') %></span>
+    </div>
+  </div>
+</section>
 
-  <h2>What I make</h2>
-  <p>Most of my work is in three traditions: Madhubani (also called Mithila painting) from Bihar, Gond from central India, and Pichwai from Rajasthan. Beside them are a few contemporary pieces in acrylic. Almost everything exists exactly once: an original, never a print.</p>
+<section class="about-make">
+  <div class="wrap">
+    <div class="about-columns">
+      <div class="reveal">
+        <p class="eyebrow">What I make</p>
+        <h2 class="display">Three traditions, <em>and a little beyond</em></h2>
+      </div>
+      <p class="about-body reveal">Most of my work is in three traditions: Madhubani (also called Mithila painting) from Bihar, Gond from central India, and Pichwai from Rajasthan. Beside them are a few contemporary pieces in acrylic. Almost everything exists exactly once: an original, never a print.</p>
+    </div>
+    <div class="about-traditions">
+      <% covers.forEach((c) => { %>
+        <a class="about-tradition about-tradition--<%= c.tone %> reveal" href="/shop?style=<%= c.style %>">
+          <span class="about-tradition-art"><%- include('partials/frame', { p: c.cover, ph: c.cover.photo, sizes: '(max-width: 820px) 40vw, 220px' }) %></span>
+          <span class="about-tradition-name"><%= c.style %></span>
+          <span class="about-tradition-origin"><%= c.origin %> · <%= c.count %> <%= c.count === 1 ? 'painting' : 'paintings' %></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
 
-  <h2>What you will never find here</h2>
-  <p>No prints sold as originals, no resale of anyone else's work, and no AI images. Every photograph on this site is of the actual painting.</p>
+<section class="about-never">
+  <div class="wrap about-never-inner reveal">
+    <%- icon('rosette', 'statement-mark') %>
+    <h2 class="display">What you will never find here</h2>
+    <p>No prints sold as originals, no resale of anyone else's work, and no AI images. Every photograph on this site is of the actual painting.</p>
+  </div>
+</section>
 
-  <h2>My promises</h2>
-  <ul>
-    <li>Free, insured and tracked shipping within the US.</li>
-    <li>14 days to return a painting if it isn't right for you.</li>
-    <li>You talk to me, the person who painted it, from first question to delivery.</li>
-  </ul>
-
-  <p>Want something made for your wall? <a href="/contact">Write to me</a>. Or <a href="/shop">see what is available today</a>.</p>
+<section class="about-promises">
+  <div class="wrap">
+    <h2 class="display reveal">My promises</h2>
+    <ul class="promises">
+      <li class="reveal"><%- icon('lotus') %><span>Free, insured and tracked shipping within the US.</span></li>
+      <li class="reveal"><%- icon('fish') %><span>14 days to return a painting if it isn't right for you.</span></li>
+      <li class="reveal"><%- icon('feather') %><span>You talk to me, the person who painted it, from first question to delivery.</span></li>
+    </ul>
+    <p class="about-cta reveal">Want something made for your wall? <a href="/contact">Write to me</a>. Or <a href="/shop">see what is available today</a>.</p>
+  </div>
 </section>
 
 <%- include('partials/foot') %>

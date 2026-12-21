@@ -1,0 +1,46 @@
+<%- include('partials/head', { bodyClass: 'page-gallery' }) %>
+
+<section class="page-head page-head--gallery">
+  <div class="wrap gallery-head">
+    <div>
+      <p class="eyebrow stagger" data-i="0">Virtual gallery</p>
+      <h1 class="display stagger" data-i="1">Walk through <em>the exhibition</em></h1>
+      <p class="lead stagger" data-i="2">Every painting hung on ivory gallery walls at its real size. Step from piece to piece, read the labels, and enquire straight from the wall.</p>
+    </div>
+    <div class="gallery-launch stagger" data-i="3" data-gallery-launch hidden>
+      <button type="button" class="btn" data-enter-3d><%- icon('cube') %> Enter the 3D gallery</button>
+      <p class="small" data-3d-note>Drag to look around. Use the arrow keys or the buttons to move between paintings; click a painting to walk up to it.</p>
+    </div>
+  </div>
+</section>
+
+<% if (paintings.length) { %>
+<section class="walk" aria-label="Gallery walkthrough">
+  <div class="walk-track" data-walk tabindex="0" aria-label="Paintings on the wall. Scroll sideways to walk along it.">
+    <% paintings.forEach((p) => { %>
+      <figure class="walk-item <%= scaleClass(p) %>" data-walk-item <%- include('partials/art-data', { p, ph: p.photo }) %> data-art-slug="<%= p.slug %>">
+        <span class="walk-spot" aria-hidden="true"></span>
+        <a class="walk-art" href="/painting/<%= p.slug %>" tabindex="-1" aria-hidden="true">
+          <%- include('partials/frame', { p, ph: p.photo, sizes: '(max-width: 700px) 70vw, 380px' }) %>
+        </a>
+        <figcaption class="wall-label">
+          <a class="wall-label-title" href="/painting/<%= p.slug %>"><%= p.title %></a>
+          <span class="wall-label-meta"><%= site.artist %> · <%= p.style %><% if (p.medium) { %> · <%= p.medium %><% } %></span>
+          <span class="wall-label-meta"><%= size(p) %> · <%= p.status === 'sold' ? 'Sold' : money(p.price_usd) %></span>
+          <% if (p.status !== 'sold') { %><a class="text-btn" href="/painting/<%= p.slug %>#enquire">Enquire <%- icon('arrow') %></a><% } %>
+        </figcaption>
+      </figure>
+    <% }) %>
+  </div>
+  <div class="wrap walk-controls">
+    <button type="button" class="round-btn" data-walk-prev aria-label="Previous painting"><%- icon('arrow', 'flip') %></button>
+    <span class="walk-count" aria-live="polite"><span data-walk-num>1</span> / <%= paintings.length %></span>
+    <button type="button" class="round-btn" data-walk-next aria-label="Next painting"><%- icon('arrow') %></button>
+  </div>
+  <div class="walk-floor" aria-hidden="true"></div>
+</section>
+<% } else { %>
+  <p class="wrap empty">The gallery is being rehung. <a href="/contact">Write to me</a> to hear when new paintings arrive.</p>
+<% } %>
+
+<%- include('partials/foot') %>

@@ -1,20 +1,45 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { bodyClass: 'page-shop' }) %>
 
-<section class="wrap section">
-  <h1><%= style ? `${style} paintings` : 'All paintings' %></h1>
-  <nav class="chips" aria-label="Filter by style">
-    <a href="/shop" <%- !style ? 'aria-current="page"' : '' %>>All</a>
-    <% for (const s of styles) { %>
-      <a href="/shop?style=<%= s %>" <%- style === s ? 'aria-current="page"' : '' %>><%= s %></a>
-    <% } %>
-  </nav>
-  <% if (paintings.length) { %>
-    <div class="grid">
-      <% for (const p of paintings) { %><%- include('partials/card', { p }) %><% } %>
-    </div>
-  <% } else { %>
-    <p class="empty">No paintings in this style right now. <a href="/contact">Ask me about a commission.</a></p>
-  <% } %>
+<section class="page-head page-head--collection">
+  <div class="wrap">
+    <p class="eyebrow">The collection · <%= total %> original <%= total === 1 ? 'painting' : 'paintings' %></p>
+    <h1 class="display" data-shop-title data-all-title="All paintings"><%= style ? `${style} paintings` : 'All paintings' %></h1>
+    <p class="lead">Each one painted by hand and made once. Hover to lift a painting from the wall, open it full screen, or see it on a wall at its real size.</p>
+    <nav class="filters" aria-label="Filter by style" data-filters>
+      <a href="/shop" data-filter="" <%- !style ? 'aria-current="page"' : '' %>>All <span class="filter-count"><%= total %></span></a>
+      <% for (const s of styles) { if (!counts[s]) continue; %>
+        <a href="/shop?style=<%= s %>" data-filter="<%= s %>" <%- style === s ? 'aria-current="page"' : '' %>><%= s %> <span class="filter-count"><%= counts[s] %></span></a>
+      <% } %>
+    </nav>
+  </div>
 </section>
+
+<% if (paintings.length) { %>
+  <div class="rooms" data-rooms <%- style ? 'data-server-filtered' : '' %>>
+  <% styles.forEach((s, i) => { const list = paintings.filter((p) => p.style === s); if (!list.length) return; const n = styleNotes[s]; %>
+    <section class="room room--<%= n.tone %>" data-room="<%= s %>" aria-labelledby="room-<%= s.toLowerCase() %>">
+      <div class="wrap">
+        <header class="room-head reveal">
+          <span class="room-num" aria-hidden="true"><%= ['I', 'II', 'III', 'IV'][i] %></span>
+          <div>
+            <p class="eyebrow"><%= n.origin %></p>
+            <h2 class="display" id="room-<%= s.toLowerCase() %>"><%= s %></h2>
+          </div>
+          <p class="room-note"><%= n.note %></p>
+        </header>
+        <div class="hang">
+          <% for (const p of list) { %><%- include('partials/card', { p }) %><% } %>
+        </div>
+      </div>
+    </section>
+  <% }) %>
+  </div>
+  <p class="wrap hang-note">Paintings are shown at their relative sizes and framed for display. They are sold unframed; <a href="/buying#faq">framing on request</a>.</p>
+<% } else { %>
+  <section class="wrap empty-state">
+    <%- icon('lotus', 'empty-mark') %>
+    <p class="empty">No paintings in this style right now. <a href="/contact">Ask me about a commission.</a></p>
+  </section>
+<% } %>
 
 <%- include('partials/foot') %>

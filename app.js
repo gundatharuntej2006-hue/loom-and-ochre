@@ -1,4 +1,7 @@
+import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
 import express from 'express';
 import multer from 'multer';
 import * as db from './lib/db.js';
@@ -11,7 +14,22 @@ const SITE = {
   artist: 'Preeti Singh',
   email: process.env.PUBLIC_EMAIL || 'hello@preetisingharts.com',
   instagram: process.env.INSTAGRAM_URL || '',
+  // A real photograph of the artist or her studio, shown on Home and About when the file exists.
+  artistPhoto: fs.existsSync(path.resolve('public/brand/artist.jpg')) ? '/brand/artist.jpg' : null,
 };
+
+// One line about each tradition, shown on the collection rooms.
+const STYLE_NOTES = {
+  Madhubani: { origin: 'Mithila, Bihar', tone: 'peach', note: 'Fine double lines filled with flat colour, leaving no empty space: gods, fish, peacocks and trees of life.' },
+  Gond: { origin: 'Central India', tone: 'sage', note: 'Animals and trees built from dots and dashes, every surface alive with pattern.' },
+  Pichwai: { origin: 'Nathdwara, Rajasthan', tone: 'lavender', note: 'Temple-hanging painting from Rajasthan: lotus ponds, cows and devotional skies in rich colour.' },
+  Contemporary: { origin: 'The studio', tone: 'butter', note: 'A few pieces in acrylic, painted outside the folk traditions.' },
+};
+
+// three.js for the 3D gallery, served from node_modules (gzipped once, kept in memory).
+const THREE_DIR = path.dirname(createRequire(import.meta.url).resolve('three'));
+const THREE_FILES = new Set(['three.module.js', 'three.core.js']);
+const vendorCache = new Map();
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -53,7 +71,35 @@ export function createApp() {
     res.locals.money = (n) => `$${Number(n).toLocaleString('en-US')}`;
     res.locals.size = (p) => `${Number(p.width_in)} × ${Number(p.height_in)} in`;
     res.locals.small = (file) => `/uploads/${smallName(file)}`;
+    // Both saved sizes, so browsers pick the right one (cards use the small one on phones).
+    res.locals.srcset = (ph) => {
+      const k = Math.min(1, 700 / Math.max(ph.width, ph.height));
+      if (k === 1) return `/uploads/${ph.file} ${ph.width}w`;
+      return `/uploads/${smallName(ph.file)} ${Math.round(ph.width * k)}w, /uploads/${ph.file} ${ph.width}w`;
+    };
+    res.locals.icon = (id, cls = '') => `<svg class="icon ${cls}" aria-hidden="true" focusable="false"><use href="/img/motifs.svg#${id}"></use></svg>`;
+    // Frame finish follows the tradition; the width class shows paintings at their relative real size.
+    res.locals.frameClass = (p) => `frame frame--${String(p.style).toLowerCase()}`;
+    res.locals.scaleClass = (p) => `w${Math.round(Math.min(30, Math.max(8, Number(p.width_in))))}`;
+    res.locals.styleNotes = STYLE_NOTES;
     next();
+  });
+
+  app.get('/vendor/three/:file', async (req, res, next) => {
+    const file = req.params.file;
+    if (!THREE_FILES.has(file)) return next();
+    let entry = vendorCache.get(file);
+    if (!entry) {
+      const raw = await fs.promises.readFile(path.join(THREE_DIR, file));
+      entry = { raw, gz: zlib.gzipSync(raw, { level: 9 }) };
+      vendorCache.set(file, entry);
+    }
+    res.set({ 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=2592000', Vary: 'Accept-Encoding' });
+    if (req.acceptsEncodings('gzip')) {
+      res.set('Content-Encoding', 'gzip');
+      return res.send(entry.gz);
+    }
+    res.send(entry.raw);
   });
 
   app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '30d' }));
@@ -67,22 +113,54 @@ export function createApp() {
     const featured = all.filter((p) => p.featured && p.status === 'available');
     const hero = featured[0] || all.find((p) => p.status === 'available') || all[0] || null;
     const picks = (featured.length > 1 ? featured : all).filter((p) => p !== hero).slice(0, 6);
-    res.render('home', { title: null, hero, picks });
+    // The hero shows the featured available paintings in turn (the first one is `hero`).
+    const slides = [hero, ...featured.filter((p) => p !== hero)].filter((p) => p && p.photo).slice(0, 6);
+    res.render('home', { title: null, hero, picks, slides, collections: collectionsOf(all) });
   });
+
+  // One entry per style that has paintings: its count and a cover painting.
+  function collectionsOf(all) {
+    return db.STYLES.map((style) => {
+      const list = all.filter((p) => p.style === style);
+      const cover = list.find((p) => p.photo && p.status === 'available') || list.find((p) => p.photo) || null;
+      return { style, count: list.length, available: list.filter((p) => p.status === 'available').length, cover, ...STYLE_NOTES[style] };
+    }).filter((c) => c.count);
+  }
 
   app.get('/shop', async (req, res) => {
     const style = db.STYLES.includes(req.query.style) ? req.query.style : null;
-    const paintings = await db.listPaintings({ style });
-    res.render('shop', { title: style ? `${style} paintings` : 'Shop', paintings, style, styles: db.STYLES });
+    const all = await db.listPaintings();
+    const paintings = style ? all.filter((p) => p.style === style) : all;
+    const counts = Object.fromEntries(db.STYLES.map((s) => [s, all.filter((p) => p.style === s).length]));
+    res.render('shop', { title: style ? `${style} paintings` : 'Collection', paintings, style, styles: db.STYLES, counts, total: all.length });
   });
 
   app.get('/painting/:slug', async (req, res, next) => {
     const painting = await db.getPaintingBySlug(req.params.slug);
     if (!painting) return next();
-    res.render('painting', { title: painting.title, painting, form: {}, errors: [] });
+    res.render('painting', { title: painting.title, painting, form: {}, errors: [], related: await relatedTo(painting) });
   });
 
-  for (const page of ['about', 'buying', 'privacy', 'terms']) {
+  // Up to four other available paintings, the same style first.
+  async function relatedTo(painting) {
+    const others = (await db.listPaintings()).filter((p) => p.id !== painting.id && p.status === 'available');
+    return [...others.filter((p) => p.style === painting.style), ...others.filter((p) => p.style !== painting.style)].slice(0, 4);
+  }
+
+  app.get('/gallery', async (req, res) => {
+    const paintings = (await db.listPaintings()).filter((p) => p.photo);
+    res.render('gallery', {
+      title: 'Virtual gallery',
+      description: `Walk through a virtual exhibition of original paintings by ${SITE.artist}, hung at their real sizes.`,
+      paintings,
+    });
+  });
+
+  app.get('/about', async (req, res) => {
+    res.render('about', { title: 'About the artist', collections: collectionsOf(await db.listPaintings()) });
+  });
+
+  for (const page of ['buying', 'privacy', 'terms']) {
     const titles = { about: 'About', buying: 'How buying works', privacy: 'Privacy', terms: 'Terms' };
     app.get(`/${page}`, (req, res) => res.render(page, { title: titles[page] }));
   }
@@ -109,7 +187,7 @@ export function createApp() {
     if (errors.length) {
       res.status(400);
       if (painting && painting.status !== 'hidden') {
-        return res.render('painting', { title: painting.title, painting, form, errors });
+        return res.render('painting', { title: painting.title, painting, form, errors, related: await relatedTo(painting) });
       }
       return res.render('contact', { title: 'Contact', form, errors });
     }
